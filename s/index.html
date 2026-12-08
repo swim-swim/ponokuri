@@ -169,13 +169,15 @@
     section + section, .colL + section { margin-top: -8px; }
     .colL section + section { margin-top: 26px; }
   }
-  /* 横向きで低いとき(320〜340): テキストは「入力欄・貼り付け・送る」を 1 行にして、1 画面に収める */
+  /* 横向きで低いとき(320〜340): テキストは「入力欄(2 行)・貼り付け・送る」を横に並べて、1 画面に収める。
+     ボタンは文字の幅で(文字が枠からはみ出さない)、残りを入力欄に。案内(placeholder)は 2 行で入る */
   @media (max-height: 500px) and (min-width: 700px) {
     .textsec { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: stretch; }
     .textsec h2 { grid-column: 1 / -1; margin-bottom: 4px; font-size: 14px; }
-    .textsec textarea { height: 40px; padding: 5px 10px; }
+    .textsec textarea { height: 50px; padding: 4px 10px; line-height: 1.25; }
     .tact { margin-top: 0; }
-    .tact button { height: 40px; font-size: 14px; padding: 0 12px; }
+    .tact button { flex: 0 0 auto; height: auto; font-size: 14px; padding: 0 10px; }
+    .up:empty { display: none; }
     .tl { grid-column: 1 / -1; margin-top: 8px; }
     .textsec .empty { display: none; }
     .colL section + section { margin-top: 8px; }
@@ -817,9 +819,9 @@
     auth: ["QR が古いようです。PC の画面の QR を読み直してください", false],
     version: ["PC のポンおくりを新しくしてください", false],
   };
-  let session = null, rtcConfig = null, rtcPath = null; // rtcPath: つながっているときの lan / inet6 / inet4
+  let session = null, rtcConfig = null, rtcPath = null; // rtcPath: つながっているときの lan / inet6 / inet4 / relay
 
-  const isInet = () => rtcPath === "inet6" || rtcPath === "inet4";
+  const isInet = () => rtcPath === "inet6" || rtcPath === "inet4" || rtcPath === "relay"; // 中継もインターネット経由
 
   // インターネット経由で合計 100MB を超えるなら、データ通信量を使うことを確かめる
   function askSend(items) {
@@ -921,14 +923,14 @@
   // つながりの様子:上の 1 行(つないでいる・つながった)と、赤い帯(つながらないわけ)
   function showConn(st) {
     const wasPath = rtcPath;
-    rtcPath = st === "lan" || st === "inet6" || st === "inet4" ? st : null;
+    rtcPath = st === "lan" || st === "inet6" || st === "inet4" || st === "relay" ? st : null;
     if (rtcPath && !wasPath) { // つながるたびに、PC が残りのテキストを送り直す(その分は「届きました」を出さない)
       clearTexts();
       textKnown = false;
       setTimeout(() => { textKnown = true; }, 1500);
     }
     const text = st === "connecting" ? "PC につないでいます…" : st === "lan" ? "つながりました（同じ Wi-Fi）"
-      : rtcPath ? "つながりました（インターネット経由）" : "";
+      : st === "relay" ? "つながりました（中継）" : rtcPath ? "つながりました（インターネット経由）" : "";
     const row = $("conn");
     row.hidden = false;
     row.classList.toggle("ok", !!rtcPath);
