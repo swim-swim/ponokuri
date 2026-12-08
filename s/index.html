@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="ポンおくり">
+<meta name="theme-color" content="#f4f6fa">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>ポンおくり</title>
+<style>
+  :root { --bg:#f4f6fa; --card:#fff; --text:#1f2937; --sub:#6b7280; --line:#e5e7eb; --accent:#2563eb; --ok:#16a34a; --ng:#dc2626; --tint:rgba(37,99,235,.10); }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0f1115; --card:#1a1d24; --text:#f3f4f6; --sub:#9ca3af; --line:#2c313b; --accent:#3b82f6; --ok:#22c55e; --ng:#f87171; --tint:rgba(59,130,246,.16); }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 560px; margin: 0 auto;
+    padding: calc(14px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  header img { width: 30px; height: 30px; border-radius: 8px; }
+  h1 { font-size: 19px; margin: 0; }
+  h2 { font-size: 16px; margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+  h2 .count { font-size: 13px; font-weight: 400; color: var(--sub); }
+  section + section { margin-top: 26px; }
+
+  /* PC へ送る */
+  .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .pick { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+    min-width: 0; min-height: 112px; padding: 14px 8px; border-radius: 18px; background: var(--accent); color: #fff;
+    font-size: 18px; font-weight: 700; text-align: center; cursor: pointer; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent; box-shadow: 0 6px 18px rgba(37,99,235,.25); transition: transform .1s; }
+  .pick.sub { background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .pick:active { transform: scale(.98); }
+  .pick span { white-space: nowrap; }
+  .pick small { font-size: 12px; font-weight: 400; opacity: .9; white-space: nowrap; }
+  .pick svg { width: 32px; height: 32px; }
+  .pick input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .pick:focus-within { outline: 3px solid #93c5fd; outline-offset: 3px; }
+  .summary { margin: 16px 2px 8px; display: none; }
+  .summary.show { display: block; }
+  .summary .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; }
+  .summary .msg { font-weight: 700; }
+  .summary .count { color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .done .bar i { background: var(--ok); }
+  .note { font-size: 13px; color: var(--sub); margin: 8px 2px 0; line-height: 1.6; }
+  .retry { display: none; margin-top: 10px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--ng);
+    background: transparent; color: var(--ng); font-size: 15px; font-weight: 700; font-family: inherit; }
+  .retry.show { display: block; }
+  .retry:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .up { margin-top: 12px; }
+  .up li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; align-items: center; background: var(--card);
+    border-radius: 14px; padding: 8px 12px 8px 8px; }
+  .thumb { width: 52px; height: 52px; border-radius: 10px; background: var(--line); object-fit: cover;
+    display: grid; place-items: center; color: var(--sub); overflow: hidden; }
+  .thumb svg { width: 22px; height: 22px; }
+  .info { min-width: 0; }
+  .name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st { font-size: 12px; color: var(--sub); margin-top: 3px; display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+  .st .p { white-space: nowrap; }
+  .up li .bar { height: 4px; margin-top: 6px; }
+  .up li.ok .st .s { color: var(--ok); font-weight: 700; }
+  .up li.ok .bar i { background: var(--ok); }
+  .up li.ng .st .s { color: var(--ng); font-weight: 700; }
+  .up li.ng .bar i { background: var(--ng); }
+
+  /* PC から届いたもの */
+  .recv { border-radius: 18px; margin-left: -8px; margin-right: -8px; padding: 8px; }
+  .recv.flash { animation: flash 1.6s ease-out; }
+  @keyframes flash { 0%, 30% { background: var(--tint); } 100% { background: transparent; } }
+  .dl li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+    background: var(--card); border-radius: 14px; padding: 8px 10px; }
+  .ic { width: 36px; height: 36px; border-radius: 9px; background: var(--line); color: var(--sub); display: grid; place-items: center; }
+  .ic svg { width: 20px; height: 20px; }
+  .meta { font-size: 12px; color: var(--sub); margin-top: 3px; display: flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .badge { display: none; flex: none; background: var(--ok); color: #fff; border-radius: 6px; padding: 0 6px; font-size: 11px; font-weight: 700; line-height: 17px; }
+  .dl li.new .badge { display: inline-block; }
+  .save { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; height: 40px;
+    padding: 0 12px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-size: 14px; font-weight: 700;
+    font-family: inherit; text-decoration: none; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .save:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  .save:active { filter: brightness(.95); }
+  .save:disabled { opacity: .6; cursor: default; filter: none; }
+  .empty { margin: 0; padding: 22px 16px; border-radius: 14px; border: 1.5px dashed var(--line); color: var(--sub);
+    font-size: 14px; line-height: 1.7; text-align: center; }
+  .empty[hidden] { display: none; }
+
+  /* テキスト */
+  .textsec textarea { display: block; width: 100%; height: 92px; resize: none; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--card); color: var(--text); font: inherit; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+  .textsec textarea:focus-visible { outline: 3px solid #93c5fd; outline-offset: 1px; }
+  .tact { display: flex; gap: 8px; margin-top: 8px; }
+  .tact button { flex: 1; min-width: 0; height: 46px; padding: 0 10px; border-radius: 12px; font-size: 16px; font-weight: 700; font-family: inherit;
+    white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tact .tsend { border: 0; background: var(--accent); color: #fff; }
+  .tact .tpaste { border: 0; background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+  .tact button:disabled { opacity: .5; cursor: default; }
+  .tact button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  .tact [hidden] { display: none; }
+  .tl { margin-top: 12px; }
+  .tl:empty { display: none; }
+  .tl li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; background: var(--card); border-radius: 14px; padding: 10px 10px 10px 12px; }
+  .tl .tx { font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; line-clamp: 6; overflow: hidden; }
+  .tl .save { min-width: 70px; height: 38px; }
+  .textsec .empty { margin-top: 12px; }
+  .textsec.flash { animation: flash 1.6s ease-out; border-radius: 18px; }
+
+  /* 画像を見る画面(長押しで保存してもらう) */
+  .viewer { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; background: #000; color: #fff;
+    overscroll-behavior: contain; }
+  .viewer[hidden] { display: none; }
+  .vbar { flex: none; display: flex; align-items: center; gap: 12px;
+    padding: calc(8px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left)); }
+  .vname { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; opacity: .9; }
+  .vclose { flex: none; height: 40px; min-width: 76px; padding: 0 16px; border: 0; border-radius: 10px; background: #fff; color: #111;
+    font-size: 15px; font-weight: 700; font-family: inherit; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .vclose:focus-visible, .vdl:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+  .vimg { position: relative; flex: 1; min-height: 0; }
+  .vimg img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: contain; -webkit-touch-callout: default; }
+  .vmsg { position: absolute; left: 16px; right: 16px; top: 50%; transform: translateY(-50%); margin: 0; text-align: center;
+    font-size: 14px; line-height: 1.7; opacity: .85; }
+  .vmsg[hidden] { display: none; }
+  .vfoot { flex: none; text-align: center;
+    padding: 8px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  .vhint { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.6; }
+  .vhint[hidden] { display: none; }
+  .vdl { display: inline-block; margin-top: 4px; padding: 4px 6px; font-size: 13px; color: #93c5fd; }
+
+  /* お知らせ */
+  .down { position: fixed; left: 0; right: 0; top: 0; z-index: 10; display: none; background: var(--ng); color: #fff;
+    padding: calc(10px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
+    box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  .down.show { display: block; }
+  .down strong { display: block; font-size: 15px; }
+  .down span { display: block; font-size: 12px; margin-top: 2px; opacity: .95; line-height: 1.5; }
+  .down .again { display: block; margin-top: 8px; min-width: 120px; height: 40px; padding: 0 18px; border: 1.5px solid #fff; border-radius: 10px;
+    background: transparent; color: #fff; font-size: 15px; font-weight: 700; font-family: inherit; white-space: nowrap; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; }
+  .down .again[hidden] { display: none; }
+  .down .again:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+  /* ネット越しのつながりの様子(1 行。中身が変わっても下のボタンを動かさない) */
+  .conn { display: flex; align-items: center; gap: 8px; height: 22px; margin: -4px 0 14px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .conn .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--sub); }
+  .conn.wait .dot { animation: pulse 1.2s ease-in-out infinite; }
+  .conn.ok .dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(22,163,74,.2); }
+  .conn.off { visibility: hidden; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .conn.wait .dot { animation: none; } }
+  .only { margin: 10px 0 0; padding: 28px 20px; border-radius: 18px; background: var(--card); font-size: 17px; font-weight: 700;
+    line-height: 1.7; text-align: center; }
+  .conn[hidden], .only[hidden], .cols[hidden] { display: none; }
+  .toast { position: fixed; left: 0; right: 0; margin: 0 auto; width: fit-content; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 9; transform: translateY(20px);
+    max-width: calc(100% - 32px); padding: 10px 16px; border: 0; border-radius: 12px; background: var(--text); color: var(--bg);
+    font-size: 14px; font-weight: 700; font-family: inherit; box-shadow: 0 4px 14px rgba(0,0,0,.2); opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s; }
+  .toast.show { opacity: 1; transform: none; pointer-events: auto; }
+
+  /* 横向き・タブレット：左に「送る」、右に「届いたもの」 */
+  .colL + section { margin-top: 26px; }
+  @media (min-width: 700px) {
+    main { max-width: 1000px; }
+    .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+    section + section, .colL + section { margin-top: -8px; }
+    .colL section + section { margin-top: 26px; }
+  }
+  /* 横向きで低いとき(320〜340): テキストは「入力欄・貼り付け・送る」を 1 行にして、1 画面に収める */
+  @media (max-height: 500px) and (min-width: 700px) {
+    .textsec { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: stretch; }
+    .textsec h2 { grid-column: 1 / -1; margin-bottom: 4px; font-size: 14px; }
+    .textsec textarea { height: 40px; padding: 5px 10px; }
+    .tact { margin-top: 0; }
+    .tact button { height: 40px; font-size: 14px; padding: 0 12px; }
+    .tl { grid-column: 1 / -1; margin-top: 8px; }
+    .textsec .empty { display: none; }
+    .colL section + section { margin-top: 8px; }
+    .picks .pick { min-height: 76px; padding: 8px; }
+    main { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  }
+  @media (max-height: 500px) {
+    header { margin-bottom: 10px; }
+    .pick { min-height: 84px; font-size: 17px; padding: 10px 8px; }
+    .pick svg { width: 26px; height: 26px; }
+    .vfoot { padding-top: 4px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+    .vdl { margin-top: 0; }
+  }
+</style>
+</head>
+<body data-page="phone">
+<div class="down" id="down" role="alert"><strong id="downMsg"></strong><span id="downHint"></span><button class="again" id="downBtn" type="button" hidden>もう一度</button></div>
+<main>
+  <header><img src="icon.svg" alt=""><h1>ポンおくり</h1></header>
+  <p class="conn" id="conn" role="status" hidden><i class="dot"></i><span id="connText"></span></p>
+  <p class="only" id="only" hidden>PC のポンおくりに出ている QR を、カメラで読んでください</p>
+  <div class="cols">
+    <div class="colL">
+    <section class="send" aria-labelledby="hSend">
+      <h2 id="hSend">PC へ送る</h2>
+      <div class="picks">
+        <label class="pick">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 15-4.5-4.5L7 19"/></svg>
+          <span>写真・動画</span>
+          <small>まとめて選べます</small>
+          <input type="file" id="pickMedia" multiple accept="image/*,video/*">
+        </label>
+        <label class="pick sub">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6m-6 4h6"/></svg>
+          <span>ファイル</span>
+          <small>書類・PDF など</small>
+          <input type="file" id="pickFile" multiple>
+        </label>
+      </div>
+      <div class="summary" id="summary">
+        <div class="row"><span class="msg" id="msg">送信中…</span><span class="count" id="count"></span></div>
+        <div class="bar"><i id="total"></i></div>
+        <p class="note" id="note">送り終わるまで、この画面を開いたままにしてください。</p>
+        <button class="retry" id="retry" type="button">送れなかったものをもう一度送る</button>
+      </div>
+      <ul class="up" id="list"></ul>
+    </section>
+
+    <section class="textsec" id="textsec" aria-labelledby="hText">
+      <h2 id="hText">テキスト</h2>
+      <textarea id="tin" rows="3" placeholder="ここに入れて、PC に送ります" aria-label="PC へ送るテキスト" autocapitalize="off"></textarea>
+      <div class="tact">
+        <button class="tpaste" id="tpaste" type="button" hidden>貼り付けて送る</button>
+        <button class="tsend" id="tsend" type="button" disabled>送る</button>
+      </div>
+      <ul class="tl" id="tlist"></ul>
+      <p class="empty" id="tempty">PC から届いた文字が、ここに出ます。</p>
+    </section>
+    </div>
+
+    <section class="recv" id="recv" aria-labelledby="hRecv">
+      <h2 id="hRecv">PC から届いたもの <span class="count" id="rcount"></span></h2>
+      <ul class="dl" id="outbox"></ul>
+      <p class="note" id="saveNote" hidden>保存したものは『ファイル』アプリの『ダウンロード』に入ります。動画は開いて共有 →『ビデオを保存』で写真に入ります。</p>
+      <p class="empty" id="rempty">まだありません。<br>PC の「スマホへ送る」にファイルを入れると、ここに出ます。</p>
+    </section>
+  </div>
+</main>
+<button class="toast" id="toast" type="button" tabindex="-1"></button>
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vName" hidden>
+  <div class="vbar"><span class="vname" id="vName"></span><button class="vclose" id="vClose" type="button">閉じる</button></div>
+  <div class="vimg"><img id="vImg" alt=""><p class="vmsg" id="vMsg" hidden></p></div>
+  <div class="vfoot"><p class="vhint" id="vHint"></p><a class="vdl" id="vDl" download>ファイルとしてダウンロード</a></div>
+</div>
+
+<script src="rtc.js"></script>
+<script>
+(() => {
+  "use strict";
+  // URL の query に k があれば「同じ Wi-Fi の道」(PC の HTTP)、なければ「ネット越し」(rtc.js)。
+  const query = new URLSearchParams(location.search);
+  const LAN = query.has("k");
+  const token = query.get("k") || "";
+  const $ = (id) => document.getElementById(id);
+
+  const fmt = (n) => n === 0 ? "0 KB" : n < 1024 * 1024 ? Math.max(1, Math.round(n / 1024)) + " KB"
+    : n < 1024 ** 3 ? (n / 1024 / 1024).toFixed(1) + " MB" : (n / 1024 ** 3).toFixed(2) + " GB";
+
+  const photoIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 15-4.5-4.5L7 19"/></svg>';
+  const videoIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>';
+  const fileIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>';
+  const iconFor = (type) => /^image\//.test(type) ? photoIcon : /^video\//.test(type) ? videoIcon : fileIcon;
+
+  // この端末の印(つながっている台数を PC に出すため)
+  const device = (() => {
+    const K = "ponokuri-device";
+    let id = "";
+    try { id = localStorage.getItem(K) || ""; } catch (_) {}
+    if (!/^[0-9a-f]{24}$/.test(id)) {
+      const a = new Uint8Array(12);
+      crypto.getRandomValues(a);
+      id = Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("");
+      try { localStorage.setItem(K, id); } catch (_) {}
+    }
+    return id;
+  })();
+
+  let toastTimer = 0, toastAction = null;
+  function toast(text, action) {
+    const t = $("toast");
+    t.textContent = text;
+    toastAction = action || null;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 4000);
+  }
+  $("toast").addEventListener("click", () => {
+    $("toast").classList.remove("show");
+    if (toastAction) toastAction();
+  });
+
+  // ---------------- PC へ送る ----------------
+  const queue = [];          // {file, el, state: wait|send|ok|ng, sent}
+  let busy = false, wakeLock = null;
+
+  function addItem(file) {
+    const li = document.createElement("li");
+    let thumb;
+    if (file.type.startsWith("image/")) {
+      thumb = document.createElement("img");
+      thumb.className = "thumb";
+      thumb.alt = "";
+      thumb.loading = "lazy";
+      const url = URL.createObjectURL(file);
+      thumb.src = url;
+      thumb.onload = () => URL.revokeObjectURL(url);
+      thumb.onerror = () => { // このブラウザで表示できない画像(HEIC など)は絵の印にする
+        URL.revokeObjectURL(url);
+        const d = document.createElement("div");
+        d.className = "thumb";
+        d.innerHTML = photoIcon;
+        thumb.replaceWith(d);
+      };
+    } else {
+      thumb = document.createElement("div");
+      thumb.className = "thumb";
+      thumb.innerHTML = file.type.startsWith("video/") ? videoIcon : fileIcon;
+    }
+    const info = document.createElement("div");
+    info.className = "info";
+    info.innerHTML = '<div class="name"></div><div class="st"><span class="s">待機中</span><span class="p"></span></div><div class="bar"><i></i></div>';
+    info.querySelector(".name").textContent = file.name;
+    info.querySelector(".p").textContent = fmt(file.size);
+    li.append(thumb, info);
+    $("list").append(li);
+    return { file, el: li, state: "wait", sent: 0 };
+  }
+
+  function setItem(it, state, text, ratio) {
+    it.state = state;
+    it.el.className = state === "ok" ? "ok" : state === "ng" ? "ng" : "";
+    it.el.querySelector(".s").textContent = text;
+    if (ratio != null) it.el.querySelector(".bar i").style.width = (ratio * 100).toFixed(1) + "%";
+  }
+
+  function updateSummary() {
+    if (!queue.length) { $("summary").classList.remove("show"); return; } // 確かめで全部やめたとき
+    const all = queue.length, ok = queue.filter((q) => q.state === "ok").length;
+    const ng = queue.filter((q) => q.state === "ng").length;
+    const totalBytes = queue.reduce((a, q) => a + q.file.size, 0) || 1;
+    const sentBytes = queue.reduce((a, q) => a + (q.state === "ok" ? q.file.size : q.state === "send" ? q.sent : 0), 0);
+    const s = $("summary");
+    s.classList.add("show");
+    $("count").textContent = ok + " / " + all + " 件";
+    $("total").style.width = (sentBytes / totalBytes * 100).toFixed(1) + "%";
+    const finished = !busy && queue.every((q) => q.state === "ok" || q.state === "ng");
+    s.classList.toggle("done", finished && ng === 0);
+    if (!finished) {
+      $("msg").textContent = "送信中…";
+      $("note").textContent = "送り終わるまで、この画面を開いたままにしてください。";
+    } else if (ng === 0) {
+      $("msg").textContent = "すべて送りました";
+      $("note").textContent = "PC の「ダウンロード」の中の「ポンおくり」フォルダに入りました。";
+    } else {
+      $("msg").textContent = ng + " 件 送れませんでした";
+      $("note").textContent = "PC でポンおくりが動いているか、スマホと同じ Wi-Fi か確かめてください。";
+    }
+    $("retry").classList.toggle("show", finished && ng > 0);
+  }
+
+  function sendOne(it) {
+    return LAN ? sendOneLAN(it) : sendOneRTC(it);
+  }
+
+  function sendOneLAN(it) {
+    return new Promise((resolve) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", "/upload");
+      xhr.setRequestHeader("X-Token", token);
+      xhr.setRequestHeader("X-Device", device);
+      xhr.setRequestHeader("X-Filename", encodeURIComponent(it.file.name));
+      xhr.setRequestHeader("X-Mtime", String(it.file.lastModified || ""));
+      let last = 0;
+      xhr.upload.onprogress = (e) => {
+        if (!e.lengthComputable) return;
+        it.sent = e.loaded;
+        const now = Date.now();
+        if (now - last < 100 && e.loaded < e.total) return;  // 描き直しを間引く
+        last = now;
+        setItem(it, "send", "送信中 " + Math.floor(e.loaded / e.total * 100) + "%", e.loaded / e.total);
+        updateSummary();
+      };
+      xhr.onload = () => {
+        let res = {};
+        try { res = JSON.parse(xhr.responseText); } catch (_) {}
+        if (xhr.status === 200 && res.ok) setItem(it, "ok", "送信済み", 1);
+        else setItem(it, "ng", res.error || "失敗しました", it.sent / (it.file.size || 1));
+        resolve();
+      };
+      xhr.onerror = xhr.onabort = () => { setItem(it, "ng", "つながりません", it.sent / (it.file.size || 1)); resolve(); };
+      setItem(it, "send", "送信中 0%", 0);
+      xhr.send(it.file);
+    });
+  }
+
+  async function run() {
+    if (busy) return;
+    if (!LAN && !rtcPath) return; // つながったら showConn から呼ぶ
+    busy = true;
+    try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+    let it;
+    while ((it = queue.find((q) => q.state === "wait"))) {
+      if (!LAN) {
+        if (!rtcPath) break; // 切れた:残りは待たせて、つながったら続ける
+        if (isInet() && !it.asked) {
+          // つながる前・同じ Wi-Fi のときに選んだものを、インターネット経由で送る前に確かめる
+          const batch = queue.filter((q) => q.state === "wait" && !q.asked);
+          if (askSend(batch)) batch.forEach((q) => { q.asked = true; });
+          else { batch.forEach(dropItem); continue; }
+        }
+      }
+      it.sent = 0;
+      updateSummary();
+      await sendOne(it);
+    }
+    busy = false;
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+    updateSummary();
+  }
+
+  function onPick(e) {
+    const files = Array.from(e.target.files || []);
+    e.target.value = "";
+    if (!files.length) return;
+    const inet = isInet();
+    if (inet && !askSend(files.map((file) => ({ file })))) return;
+    files.forEach((f) => { const it = addItem(f); it.asked = inet; queue.push(it); });
+    updateSummary();
+    run();
+  }
+  $("pickMedia").addEventListener("change", onPick);
+  $("pickFile").addEventListener("change", onPick);
+
+  $("retry").addEventListener("click", () => {
+    const ng = queue.filter((q) => q.state === "ng");
+    const inet = isInet();
+    if (inet && !askSend(ng)) return;
+    ng.forEach((q) => { q.asked = inet; setItem(q, "wait", "待機中", 0); });
+    run();
+  });
+
+  window.addEventListener("beforeunload", (e) => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
+
+  // ---------------- PC から届いたもの ----------------
+  // http の LAN では共有シート(Web Share)が使えないので、画像はこの画面の中で見せて長押しで保存してもらう。
+  // ほか(動画も)は普通のダウンロード。
+  const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const VIEW_TYPES = new Set(["image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif"]); // サーバーが inline で返す種類と同じ
+  const dlURL = (it, inline) => "/dl/" + encodeURIComponent(it.id) + "?k=" + encodeURIComponent(token) + (inline ? "&inline=1" : "");
+
+  const rows = new Map();    // id -> {it, el}
+  let known = null;          // 最初に見えた id(これより後に出たものが「新着」)
+  let lastSig = null;
+
+  function makeRow(it, isNew) {
+    const li = document.createElement("li");
+    li.className = isNew ? "new" : "";
+    const ic = document.createElement("div");
+    ic.className = "ic";
+    ic.innerHTML = iconFor(it.type);
+    const info = document.createElement("div");
+    info.className = "info";
+    info.innerHTML = '<div class="name"></div><div class="meta"><span class="badge">新着</span><span class="size"></span></div>';
+    info.querySelector(".name").textContent = it.name;
+    info.querySelector(".size").textContent = fmt(it.size);
+    const r = { it, el: li };
+    let btn;
+    if (!LAN) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      r.btn = btn;
+      r.file = null;
+      r.busy = false;
+      btn.addEventListener("click", () => { li.classList.remove("new"); saveRTC(r); });
+    } else if (VIEW_TYPES.has(it.type)) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.addEventListener("click", () => { li.classList.remove("new"); openViewer(it, btn); });
+    } else {
+      btn = document.createElement("a");
+      btn.href = dlURL(it, false);
+      btn.setAttribute("download", "");
+      btn.addEventListener("click", () => li.classList.remove("new"));
+    }
+    btn.className = "save";
+    btn.textContent = "保存";
+    li.title = it.name;
+    li.append(ic, info, btn);
+    return r;
+  }
+
+  // ---- 画像を見る画面 ----
+  let viewerFrom = null, pushed = false, lockY = 0, closeTimer = 0;
+  $("vHint").textContent = isIOS ? "画像を長押しして『\"写真\"に保存』を選んでください" : "画像を長押しして保存してください";
+
+  function lockScroll(on) { // 後ろのページを動かさない。閉じたら元の位置に戻す
+    const b = document.body.style;
+    if (on) {
+      lockY = window.scrollY;
+      b.position = "fixed"; b.top = -lockY + "px"; b.left = "0"; b.right = "0";
+    } else {
+      b.position = b.top = b.left = b.right = "";
+      window.scrollTo(0, lockY);
+    }
+  }
+
+  function openViewer(it, from) {
+    const v = $("viewer"), img = $("vImg"), msg = $("vMsg");
+    viewerFrom = from;
+    $("vName").textContent = it.name;
+    $("vDl").href = dlURL(it, false);
+    msg.textContent = "読み込み中…";
+    msg.hidden = false;
+    $("vHint").hidden = false;
+    img.style.visibility = "hidden";
+    img.onload = () => { msg.hidden = true; img.style.visibility = ""; };
+    img.onerror = () => {
+      img.style.visibility = "hidden";
+      msg.textContent = "この画面では画像を出せませんでした。下の「ファイルとしてダウンロード」で保存してください。";
+      msg.hidden = false;
+      $("vHint").hidden = true; // 長押しの案内は出さない(画像がないので)
+    };
+    img.alt = it.name;
+    img.src = dlURL(it, true);
+    lockScroll(true);
+    document.querySelector("main").inert = true;
+    v.hidden = false;
+    // 戻るボタン(Android など)でも、ページを離れずに閉じる
+    try { history.pushState({ ponokuriViewer: 1 }, ""); pushed = true; } catch (_) { pushed = false; }
+    $("vClose").focus();
+  }
+
+  function hideViewer() {
+    const v = $("viewer");
+    if (v.hidden) return;
+    clearTimeout(closeTimer);
+    v.hidden = true;
+    const img = $("vImg");
+    img.onload = img.onerror = null;
+    img.removeAttribute("src");
+    document.querySelector("main").inert = false;
+    lockScroll(false);
+    if (viewerFrom && viewerFrom.isConnected) viewerFrom.focus({ preventScroll: true });
+    viewerFrom = null;
+  }
+
+  function closeViewer() {
+    if ($("viewer").hidden) return;
+    if (pushed) {
+      pushed = false;
+      history.back();                            // popstate で閉じる
+      closeTimer = setTimeout(hideViewer, 500);  // popstate が来ないときの保険
+    } else {
+      hideViewer();
+    }
+  }
+  window.addEventListener("popstate", () => { pushed = false; hideViewer(); });
+  $("vClose").addEventListener("click", closeViewer);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeViewer(); });
+
+  function dropRow(r) {
+    r.el.remove();
+  }
+
+  // 並びを合わせる。残る行は動かさない(押している途中のボタンが消えないように)。
+  function place(box, els) {
+    const keep = new Set(els);
+    Array.from(box.children).forEach((c) => { if (!keep.has(c)) c.remove(); });
+    els.forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+  }
+
+  function renderOutbox(list) {
+    list = list.slice().sort((a, b) => b.added - a.added);
+    if (known === null) known = new Set(list.map((it) => it.id));
+    const sig = list.map((it) => it.id).join(",");
+    if (sig === lastSig) return;
+    lastSig = sig;
+    const ids = new Set(list.map((it) => it.id));
+    rows.forEach((r, id) => { if (!ids.has(id)) { dropRow(r); rows.delete(id); } });
+    let fresh = 0;
+    const els = list.map((it) => {
+      let r = rows.get(it.id);
+      if (!r) {
+        const isNew = !known.has(it.id);
+        if (isNew) { known.add(it.id); fresh++; }
+        r = makeRow(it, isNew);
+        rows.set(it.id, r);
+      }
+      return r.el;
+    });
+    place($("outbox"), els);
+    $("rcount").textContent = list.length ? list.length + " 件" : "";
+    $("rempty").hidden = list.length > 0;
+    $("saveNote").hidden = !(LAN && isIOS && list.length > 0); // ネット越しは共有シートで保存する
+    if (fresh) notify(fresh);
+  }
+
+  function notify(n) {
+    const sec = $("recv");
+    sec.classList.remove("flash");
+    void sec.offsetWidth; // アニメーションをやり直す
+    sec.classList.add("flash");
+    const h = $("hRecv").getBoundingClientRect();
+    if (h.top < 0 || h.bottom > window.innerHeight) {
+      toast("PC から " + n + " 件届きました ↓", () => sec.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  }
+
+  // ---------------- テキスト ----------------
+  const MAX_TEXT = 20000;
+  const TOO_LONG = "長すぎます（2 万字まで）";
+  const tin = $("tin"), tsend = $("tsend"), tpaste = $("tpaste");
+  let textSending = false;
+  // 貼り付けは https のときだけ(http ではブラウザが許さない)
+  tpaste.hidden = !(window.isSecureContext && navigator.clipboard && typeof navigator.clipboard.readText === "function");
+
+  const textReady = () => tin.value.trim() !== "" && !textSending;
+  tin.addEventListener("input", () => { tsend.disabled = !textReady(); });
+
+  async function postText(text) {
+    if (!LAN) {
+      if (!session || !rtcPath) throw new Error("つながりません");
+      try {
+        await session.sendText(text);
+      } catch (e) {
+        throw new Error(!e || e.code === "closed" ? "つながりません" : e.message || "送れませんでした");
+      }
+      return;
+    }
+    let r, d = {};
+    try {
+      r = await fetch("/text", {
+        method: "POST", cache: "no-store",
+        headers: { "X-Token": token, "X-Device": device, "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+    } catch (_) {
+      throw new Error("つながりません");
+    }
+    try { d = await r.json(); } catch (_) {}
+    if (!r.ok) throw new Error(d.error || "送れませんでした");
+  }
+
+  // 送れたら true(入力欄は、送ったものが書き換わっていなければ空にする)
+  async function sendText(text, fromInput) {
+    if (text.trim() === "") { toast("文字がありません"); return false; }
+    if (text.length > MAX_TEXT) { toast(TOO_LONG); return false; }
+    textSending = true;
+    tsend.disabled = true;
+    try {
+      await postText(text);
+      if (fromInput && tin.value === text) tin.value = "";
+      toast("送りました");
+      return true;
+    } catch (e) {
+      toast(e.message);
+      return false;
+    } finally {
+      textSending = false;
+      tsend.disabled = !textReady();
+    }
+  }
+  tsend.addEventListener("click", () => sendText(tin.value, true));
+  // 押したその場で readText を呼ぶ(iPhone は「ペースト」の確認を出す)
+  tpaste.addEventListener("click", () => {
+    navigator.clipboard.readText().then(
+      (text) => { if (text.trim() === "") toast("コピーした文字がありません"); else sendText(text, false); },
+      () => toast("貼り付けできませんでした"));
+  });
+
+  // コピー:https は navigator.clipboard、http は選んで execCommand(押した直後の同じ流れの中で)
+  function legacyCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.readOnly = true;
+    ta.setAttribute("aria-hidden", "true");
+    ta.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0;font-size:16px";
+    document.body.append(ta);
+    ta.focus({ preventScroll: true });
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (_) {}
+    ta.remove();
+    return ok;
+  }
+  function copyText(text) {
+    if (window.isSecureContext && navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true, () => legacyCopy(text));
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+
+  let texts = [];            // 届いたテキスト(新しいものが上)。{key, text}
+  const textRows = new Map(); // key -> element
+  let textKey = 0, textSeq = 0, textKnown = false;
+
+  function makeTextRow(e) {
+    const li = document.createElement("li");
+    const tx = document.createElement("div");
+    tx.className = "tx";
+    tx.textContent = e.text;
+    const b = document.createElement("button");
+    b.className = "save";
+    b.type = "button";
+    b.textContent = "コピー";
+    b.addEventListener("click", () => { copyText(e.text).then((ok) => toast(ok ? "コピーしました" : "コピーできませんでした")); });
+    li.append(tx, b);
+    return li;
+  }
+
+  function renderTexts() {
+    $("tempty").hidden = texts.length > 0;
+    const keys = new Set(texts.map((e) => e.key));
+    textRows.forEach((_, k) => { if (!keys.has(k)) textRows.delete(k); });
+    const els = texts.map((e) => {
+      let el = textRows.get(e.key);
+      if (!el) { el = makeTextRow(e); textRows.set(e.key, el); }
+      return el;
+    });
+    place($("tlist"), els);
+  }
+
+  function clearTexts() {
+    texts = [];
+    renderTexts();
+  }
+
+  // PC から届いたもの(新しいものを上に。20 件まで)
+  function addTexts(list) {
+    if (!list.length) return;
+    list.forEach((t) => texts.unshift({ key: ++textKey, text: t }));
+    if (texts.length > 20) texts.length = 20;
+    renderTexts();
+    if (textKnown) notifyText(list.length);
+  }
+
+  function notifyText(n) {
+    const sec = $("textsec");
+    sec.classList.remove("flash");
+    void sec.offsetWidth;
+    sec.classList.add("flash");
+    const h = $("hText").getBoundingClientRect();
+    if (h.top < 0 || h.bottom > window.innerHeight) {
+      toast("PC から文字が届きました ↓", () => sec.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }
+  }
+
+  // 同じ Wi-Fi の道:/api/texts?after=<最後の番号>(2 秒ごとの poll の中で)
+  async function pollTexts(signal) {
+    const r = await fetch("/api/texts?after=" + textSeq, { headers: { "X-Token": token, "X-Device": device }, cache: "no-store", signal });
+    if (!r.ok) return;
+    const d = await r.json();
+    const list = Array.isArray(d.texts) ? d.texts : [];
+    if (list.some((e) => e.seq <= textSeq)) { clearTexts(); textSeq = 0; } // PC を起動し直した
+    const fresh = [];
+    list.forEach((e) => {
+      textSeq = Math.max(textSeq, e.seq);
+      if (e.from === "pc" && typeof e.text === "string") fresh.push(e.text);
+    });
+    addTexts(fresh);
+    textKnown = true;
+  }
+
+  function showDown(msg, hint, again) {
+    $("downMsg").textContent = msg;
+    $("downHint").textContent = hint;
+    $("downBtn").hidden = !again;
+    $("down").classList.add("show");
+  }
+
+  let fails = 0, polling = false, pollTimer = 0;
+  async function poll() {
+    if (polling) return;
+    polling = true;
+    clearTimeout(pollTimer);
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 6000);
+    try {
+      const r = await fetch("/api/outbox", { headers: { "X-Token": token, "X-Device": device }, cache: "no-store", signal: ctl.signal });
+      if (r.status === 403) {
+        fails = 0;
+        showDown("QRコードを読み直してください", "PC のポンおくりの画面に出ている QR コードを、もう一度カメラで読み取ってください。");
+      } else {
+        if (!r.ok) throw new Error("status " + r.status);
+        const list = await r.json();
+        fails = 0;
+        $("down").classList.remove("show");
+        renderOutbox(Array.isArray(list) ? list : []);
+        try { await pollTexts(ctl.signal); } catch (_) {} // 文字が取れなくても、つながりの判定には入れない
+      }
+    } catch (_) {
+      fails++;
+      if (fails >= 3) showDown("PC のポンおくりが止まっています", "PC でポンおくりを起動して、スマホと同じ Wi-Fi につないでください。");
+    } finally {
+      clearTimeout(t);
+      polling = false;
+      pollTimer = setTimeout(poll, 2000);
+    }
+  }
+  // ---------------- ネット越し(rtc.js) ----------------
+  // 公開ページ(https)で開いたとき。PC の番号と鍵は URL の # と、この端末(localStorage)の両方に持つ。
+  const PAIR_KEY = "ponokuri.pair";
+  const BIG_SEND = 100 * 1024 * 1024;  // インターネット経由で、これを超えて送るときは確かめる
+  const BIG_GET = 500 * 1024 * 1024;   // これを超えるものを受け取るときは確かめる(スマホのメモリにためるため)
+  const BANDS = {
+    pcOffline: ["PC のポンおくりが止まっています。PC で開くと、自動でつながります", false],
+    failed: ["この回線では PC とつながりませんでした。スマホを PC と同じ Wi-Fi にするか、PC をスマホのテザリングにつないでください", true],
+    auth: ["QR が古いようです。PC の画面の QR を読み直してください", false],
+    version: ["PC のポンおくりを新しくしてください", false],
+  };
+  let session = null, rtcConfig = null, rtcPath = null; // rtcPath: つながっているときの lan / inet6 / inet4
+
+  const isInet = () => rtcPath === "inet6" || rtcPath === "inet4";
+
+  // インターネット経由で合計 100MB を超えるなら、データ通信量を使うことを確かめる
+  function askSend(items) {
+    const total = items.reduce((a, q) => a + q.file.size, 0);
+    return total <= BIG_SEND || confirm("インターネット経由で 合計 " + fmt(total) + " を送ります。スマホのデータ通信量を使います。送りますか？");
+  }
+
+  function dropItem(it) {
+    const i = queue.indexOf(it);
+    if (i >= 0) queue.splice(i, 1);
+    it.el.remove();
+  }
+
+  async function sendOneRTC(it) {
+    setItem(it, "send", "送信中 0%", 0);
+    const size = it.file.size;
+    let last = 0;
+    try {
+      await session.sendFile(it.file, (sent) => {
+        it.sent = sent;
+        const now = Date.now();
+        if (now - last < 100 && sent < size) return; // 描き直しを間引く
+        last = now;
+        const ratio = size ? sent / size : 1;
+        setItem(it, "send", "送信中 " + Math.floor(ratio * 100) + "%", ratio);
+        updateSummary();
+      });
+      setItem(it, "ok", "送信済み", 1);
+    } catch (e) {
+      const msg = !e || e.code === "closed" ? "つながりません" : e.message || "失敗しました";
+      setItem(it, "ng", msg, it.sent / (size || 1));
+    }
+  }
+
+  // 「保存」:PC から受け取り、https では共有シート(写真に保存)、使えなければダウンロード。
+  // 共有シートは押した直後にしか開けないので、受け取り終わったらボタンを「写真に保存・共有」にして、もう一度押してもらう。
+  async function saveRTC(r) {
+    if (r.file) { shareFile(r); return; }
+    if (r.busy) return;
+    if (!session || !rtcPath) { toast("つながりません"); return; }
+    if (r.it.size > BIG_GET && !confirm("500MB を超えるファイルは、インターネット経由では受け取れないことがあります（特に iPhone）。同じ Wi-Fi なら確実です。受け取りますか？")) return;
+    r.busy = true;
+    r.btn.disabled = true;
+    const size = r.el.querySelector(".size");
+    size.textContent = "受信中 0%";
+    let last = 0;
+    try {
+      const file = await session.get(r.it.id, (got, total) => {
+        const now = Date.now();
+        if (now - last < 150 && got < total) return;
+        last = now;
+        size.textContent = "受信中 " + Math.floor(total ? got / total * 100 : 100) + "%";
+      });
+      if (canShare(file)) {
+        r.file = file;
+        r.btn.textContent = "写真に保存・共有";
+      } else {
+        downloadFile(file);
+      }
+    } catch (e) {
+      toast(!e || e.code === "closed" ? "つながりません" : e.message || "失敗しました");
+    } finally {
+      r.busy = false;
+      r.btn.disabled = false;
+      size.textContent = fmt(r.it.size);
+    }
+  }
+
+  function canShare(file) {
+    try {
+      return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [file] }));
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function shareFile(r) {
+    const file = r.file;
+    const done = () => { r.file = null; r.btn.textContent = "保存"; }; // メモリを空ける。もう一度押せば受け取り直す
+    navigator.share({ files: [file] }).then(done, (e) => {
+      if (e && e.name === "AbortError") return; // 共有シートを閉じただけ:もう一度押せる
+      done();
+      downloadFile(file);
+    });
+  }
+
+  function downloadFile(file) {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    a.hidden = true;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000); // ダウンロードが始まってから消す
+  }
+
+  // つながりの様子:上の 1 行(つないでいる・つながった)と、赤い帯(つながらないわけ)
+  function showConn(st) {
+    const wasPath = rtcPath;
+    rtcPath = st === "lan" || st === "inet6" || st === "inet4" ? st : null;
+    if (rtcPath && !wasPath) { // つながるたびに、PC が残りのテキストを送り直す(その分は「届きました」を出さない)
+      clearTexts();
+      textKnown = false;
+      setTimeout(() => { textKnown = true; }, 1500);
+    }
+    const text = st === "connecting" ? "PC につないでいます…" : st === "lan" ? "つながりました（同じ Wi-Fi）"
+      : rtcPath ? "つながりました（インターネット経由）" : "";
+    const row = $("conn");
+    row.hidden = false;
+    row.classList.toggle("ok", !!rtcPath);
+    row.classList.toggle("wait", st === "connecting");
+    row.classList.toggle("off", !text);
+    $("connText").textContent = text;
+    const band = BANDS[st];
+    if (band) {
+      const i = band[0].indexOf("。");
+      showDown(i < 0 ? band[0] : band[0].slice(0, i + 1), i < 0 ? "" : band[0].slice(i + 1), band[1]);
+    } else {
+      $("down").classList.remove("show");
+    }
+    if (rtcPath) run(); // つながる前に選んだものを送る
+  }
+
+  function validPair(p) {
+    return !!p && typeof p.room === "string" && typeof p.secret === "string"
+      && /^[A-Za-z0-9_-]{22}$/.test(p.room) && /^[A-Za-z0-9_-]{43}$/.test(p.secret);
+  }
+
+  // #p・#k があれば、この端末にも残す(ホーム画面から開いたとき用)。なければ残したものを使う。
+  function readPair() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    const fromHash = { room: h.get("p") || "", secret: h.get("k") || "" };
+    if (validPair(fromHash)) {
+      try { localStorage.setItem(PAIR_KEY, JSON.stringify(fromHash)); } catch (_) {}
+      return fromHash;
+    }
+    try {
+      const saved = JSON.parse(localStorage.getItem(PAIR_KEY) || "null");
+      if (validPair(saved)) return { room: saved.room, secret: saved.secret };
+    } catch (_) {}
+    return null;
+  }
+
+  async function loadConfig() {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const r = await fetch("config.json", { cache: "no-store", signal: ctl.signal });
+      if (!r.ok) return null;
+      const c = await r.json();
+      if (!c || c.v !== 1 || typeof c.signal !== "string" || !/^wss?:\/\//.test(c.signal)) return null;
+      return { signal: c.signal, ice: Array.isArray(c.ice) ? c.ice : [] };
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(t);
+    }
+  }
+
+  async function startRTC() {
+    if (session) { session.close(); session = null; }
+    const pair = readPair();
+    if (!pair) {
+      // QR を読む前:案内だけを出す
+      $("only").hidden = false;
+      document.querySelector(".cols").hidden = true;
+      $("conn").hidden = true;
+      $("down").classList.remove("show");
+      return;
+    }
+    $("only").hidden = true;
+    document.querySelector(".cols").hidden = false;
+    showConn("connecting");
+    if (!rtcConfig) rtcConfig = await loadConfig();
+    if (!rtcConfig || !window.PonRTC) { showConn("failed"); return; }
+    if (session) return; // 読み込みの間に、もう一度始めた
+    session = PonRTC.connect({ pair, config: rtcConfig, on: { state: showConn, outbox: renderOutbox, text: (e) => addTexts([e.text]) } });
+  }
+
+  let starting = false;
+  async function restartRTC() {
+    if (starting) return;
+    starting = true;
+    try { await startRTC(); } finally { starting = false; }
+  }
+  $("downBtn").addEventListener("click", restartRTC);
+  window.addEventListener("hashchange", () => { if (!LAN) restartRTC(); }); // 開いたまま別の QR を読んだとき
+
+  if (LAN) {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") poll(); });
+    poll();
+  } else {
+    restartRTC();
+  }
+})();
+</script>
+</body>
+</html>
